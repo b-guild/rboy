@@ -9,9 +9,19 @@ use glium::{backend::glutin::Display, Texture2d};
 use winit::event::WindowEvent;
 use winit::keyboard::Key;
 use winit::keyboard::NamedKey;
-use winit::{
-    application::ApplicationHandler, platform::windows::WindowAttributesExtWindows, window::Window,
-};
+use winit::{application::ApplicationHandler, window::Window};
+
+#[cfg(target_os = "windows")]
+use winit::platform::windows::WindowAttributesExtWindows;
+
+#[cfg(not(target_os = "windows"))]
+trait DummyWindowExt: Sized {
+    fn with_drag_and_drop(self, _: bool) -> Self {
+        self
+    }
+}
+#[cfg(not(target_os = "windows"))]
+impl DummyWindowExt for winit::window::WindowAttributes {}
 
 pub type EventSender = Sender<GBEvent>;
 const PAUSE_TINT: TintColor = TintColor::new(0.0, 0.2, 0.0, 0.6);
@@ -78,9 +88,7 @@ impl App {
 
 impl ApplicationHandler<Vec<u8>> for App {
     fn resumed(&mut self, event_loop: &winit::event_loop::ActiveEventLoop) {
-        let attributes = Window::default_attributes()
-            .with_title(self.initial_title())
-            .with_drag_and_drop(false);
+        let attributes = Window::default_attributes().with_title(self.initial_title());
         let (window, display) = glium::backend::glutin::SimpleWindowBuilder::new()
             .set_window_builder(attributes)
             .build(event_loop);
